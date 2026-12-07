@@ -1,2 +1,20 @@
+[project]
+name = "web-page-ranking"
+version = "1.0.0"
+description = "Web Page Ranking Search Engine implementing Weighted Zone Scoring, TF-IDF, and PageRank"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn>=0.30.0",
+    "beautifulsoup4>=4.12.0",
+    "httpx>=0.27.0",
+    "pydantic>=2.7.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
 [tool.vercel]
 entrypoint = "backend.main:app"

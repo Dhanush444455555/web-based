@@ -1,0 +1,166 @@
+"""FastAPI entry point serving the Web Page Ranking API and frontend interface."""
+
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from backend.database import (
+    DEFAULT_DB_PATH,
+    DEFAULT_SAMPLE_PATH,
+    delete_page,
+    get_all_pages,
+    get_config,
+    get_page_summaries,
+    init_db,
+)
+from backend.models import (
+    CrawlRequest,
+    CrawlResponse,
+    RankingConfig,
+    RecomputeResponse,
+    SearchResponse,
+    StatsResponse,
+)
+from backend.search.search_engine import SearchEngine
+from backend.services.crawl_service import crawl_and_index, load_sample_and_rank
+from backend.services.ranking_service import recompute_pagerank, update_ranking_config
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = PROJECT_ROOT / "frontend"
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Ensure SQLite database is initialized and seeded with sample data if empty."""
+    init_db(DEFAULT_DB_PATH)
+    if not get_all_pages(DEFAULT_DB_PATH) and DEFAULT_SAMPLE_PATH.exists():
+        load_sample_and_rank(DEFAULT_DB_PATH, DEFAULT_SAMPLE_PATH, replace_existing=False)
+    yield
+
+
+app = FastAPI(
+    title="Web Page Ranking Search Engine",
+    description=(
+        "Information Retrieval search engine implementing Weighted Zone Scoring (Ch. 6.1.1), "
+        "TF-IDF (Ch. 6.2.1–6.2.2), and PageRank (Ch. 21.2) from Manning, Raghavan & Schütze."
+    ),
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/api/health")
+def health_check() -> dict:
+    """Simple health probe."""
+    return {"status": "ok"}
+
+
+@app.get("/api/search", response_model=SearchResponse)
+def search_pages(q: str = Query(..., min_length=1, description="Search query string")) -> SearchResponse:
+    """Search indexed pages and return combined + individual algorithm scores."""
+    engine = SearchEngine.from_database(DEFAULT_DB_PATH)
+    return engine.search(q)
+
+
+@app.post("/api/crawl", response_model=CrawlResponse)
+def run_crawl(request: CrawlRequest) -> CrawlResponse:
+    """Crawl seed URLs, persist pages & links, and recompute PageRank."""
+    return crawl_and_index(request, db_path=DEFAULT_DB_PATH)
+
+
+@app.post("/api/recompute-pagerank", response_model=RecomputeResponse)
+def trigger_pagerank_recompute() -> RecomputeResponse:
+    """Recompute PageRank scores over all indexed pages and hyperlinks."""
+    return recompute_pagerank(db_path=DEFAULT_DB_PATH)
+
+
+@app.post("/api/load-sample")
+def load_sample() -> dict:
+    """Reload the interconnected sample webpage dataset and recompute PageRank."""
+    if not DEFAULT_SAMPLE_PATH.exists():
+        raise HTTPException(status_code=404, detail="sample_pages.json not found.")
+    return load_sample_and_rank(db_path=DEFAULT_DB_PATH, sample_path=DEFAULT_SAMPLE_PATH)
+
+
+@app.get("/api/stats", response_model=StatsResponse)
+def get_stats() -> StatsResponse:
+    """Return indexed page summaries, link graph metrics, and active configuration."""
+    init_db(DEFAULT_DB_PATH)
+    summaries, total_links, dangling_nodes = get_page_summaries(DEFAULT_DB_PATH)
+    config = get_config(DEFAULT_DB_PATH)
+    return StatsResponse(
+        total_pages=len(summaries),
+        total_links=total_links,
+        dangling_nodes=dangling_nodes,
+        config=config,
+        pages=summaries,
+    )
+
+
+@app.get("/api/config", response_model=RankingConfig)
+def read_config() -> RankingConfig:
+    """Return active algorithm weights and teleportation probability."""
+    return get_config(DEFAULT_DB_PATH)
+
+
+@app.put("/api/config", response_model=RankingConfig)
+def modify_config(config: RankingConfig) -> RankingConfig:
+    """Update algorithm weights and teleportation probability."""
+    try:
+        return update_ranking_config(config, db_path=DEFAULT_DB_PATH)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.delete("/api/pages")
+def remove_page(url: str = Query(..., min_length=1)) -> dict:
+    """Delete an indexed webpage and recompute PageRank."""
+    deleted = delete_page(url, db_path=DEFAULT_DB_PATH)
+    if not deleted:
+        raise HTTPException(status_code=404, detail=f"Page not found: {url}")
+    recompute_pagerank(DEFAULT_DB_PATH)
+    return {"deleted": url, "message": "Page deleted and PageRank updated."}
+
+
+# Serve frontend pages and static assets directly from the same origin.
+if FRONTEND_DIR.exists():
+    app.mount("/css", StaticFiles(directory=FRONTEND_DIR / "css"), name="css")
+    app.mount("/js", StaticFiles(directory=FRONTEND_DIR / "js"), name="js")
+
+
+@app.get("/")
+def serve_index() -> FileResponse:
+    """Serve the search homepage."""
+    return FileResponse(FRONTEND_DIR / "index.html")
+
+
+@app.get("/index.html")
+def serve_index_html() -> FileResponse:
+    """Serve the search homepage via /index.html."""
+    return FileResponse(FRONTEND_DIR / "index.html")
+
+
+@app.get("/results.html")
+def serve_results() -> FileResponse:
+    """Serve the search results page."""
+    return FileResponse(FRONTEND_DIR / "results.html")
+
+
+@app.get("/admin.html")
+def serve_admin() -> FileResponse:
+    """Serve the crawler and ranking admin page."""
+    return FileResponse(FRONTEND_DIR / "admin.html")

@@ -1,0 +1,126 @@
+{
+  "description": "Interconnected 12-page dataset demonstrating Weighted Zone Scoring, TF-IDF, and PageRank (including dangling nodes).",
+  "pages": [
+    {
+      "url": "https://ir-textbook.example.edu/information-retrieval",
+      "title": "Introduction to Information Retrieval and Web Search",
+      "headings": "Information Retrieval Overview | Inverted Index | Scoring and Ranking",
+      "body": "Information retrieval is the science of finding relevant documents from large unstructured collections. Modern web search engines combine inverted indexes, weighted zone scoring, TF-IDF term weighting, and hyperlink graph analysis such as PageRank to rank pages accurately for user queries.",
+      "links": [
+        "https://ir-textbook.example.edu/weighted-zone-scoring",
+        "https://ir-textbook.example.edu/tfidf-weighting",
+        "https://ir-textbook.example.edu/pagerank-algorithm",
+        "https://ir-textbook.example.edu/web-crawling"
+      ]
+    },
+    {
+      "url": "https://ir-textbook.example.edu/pagerank-algorithm",
+      "title": "PageRank Algorithm and Random Surfer Model",
+      "headings": "Markov Chains | Teleportation Probability | Dangling Nodes",
+      "body": "PageRank models a random surfer traversing hyperlinks across the web graph. At each step the surfer follows an outgoing link uniformly at random with probability 0.9 or teleports to any page with teleportation probability 0.1. Dangling nodes with no outgoing links redistribute probability mass across all pages until PageRank converges.",
+      "links": [
+        "https://ir-textbook.example.edu/information-retrieval",
+        "https://ir-textbook.example.edu/link-analysis-hub",
+        "https://ir-textbook.example.edu/markov-chains-archive"
+      ]
+    },
+    {
+      "url": "https://ir-textbook.example.edu/tfidf-weighting",
+      "title": "TF-IDF Term Frequency and Inverse Document Frequency",
+      "headings": "Term Frequency | Inverse Document Frequency | Vector Space Scoring",
+      "body": "TF-IDF measures how important a query term is to a document within a collection. Term frequency counts occurrences of the term in the document, while inverse document frequency scales down common terms across the corpus using log10(N / df). Multiplying TF by IDF produces discriminative term weights for multi-term query ranking.",
+      "links": [
+        "https://ir-textbook.example.edu/information-retrieval",
+        "https://ir-textbook.example.edu/weighted-zone-scoring",
+        "https://ir-textbook.example.edu/boolean-retrieval"
+      ]
+    },
+    {
+      "url": "https://ir-textbook.example.edu/weighted-zone-scoring",
+      "title": "Weighted Zone Scoring for Structured Webpages",
+      "headings": "Title Heading Body Zones | Zone Weight Normalization",
+      "body": "Webpages contain structured zones including title, headings, and body text. A match in the title zone carries higher weight than a match in headings or body text. Weighted zone scoring assigns normalized weights summing to one, such as 0.5 for title, 0.3 for headings, and 0.2 for body.",
+      "links": [
+        "https://ir-textbook.example.edu/information-retrieval",
+        "https://ir-textbook.example.edu/tfidf-weighting",
+        "https://ir-textbook.example.edu/search-architecture"
+      ]
+    },
+    {
+      "url": "https://ir-textbook.example.edu/web-crawling",
+      "title": "Web Crawling Architecture and Frontier Management",
+      "headings": "Breadth First Search | URL Normalization | Link Extraction",
+      "body": "A web crawler discovers pages by starting from seed URLs, fetching HTML documents, extracting title, headings, body text, and hyperlinks, and adding unvisited links to the crawl frontier. Crawlers store the extracted text and directed link graph so ranking algorithms can compute TF-IDF and PageRank.",
+      "links": [
+        "https://ir-textbook.example.edu/information-retrieval",
+        "https://ir-textbook.example.edu/search-architecture",
+        "https://ir-textbook.example.edu/pagerank-algorithm"
+      ]
+    },
+    {
+      "url": "https://ir-textbook.example.edu/search-architecture",
+      "title": "Search Engine Pipeline and Combined Ranking",
+      "headings": "Query Processing | Text Relevance | Link Authority",
+      "body": "A complete search engine pipeline combines text relevance with static link authority. First the engine computes weighted zone score and normalized TF-IDF score to evaluate text relevance. Next it merges text relevance with normalized PageRank score so authoritative and relevant pages appear first.",
+      "links": [
+        "https://ir-textbook.example.edu/information-retrieval",
+        "https://ir-textbook.example.edu/pagerank-algorithm",
+        "https://ir-textbook.example.edu/tfidf-weighting"
+      ]
+    },
+    {
+      "url": "https://ir-textbook.example.edu/link-analysis-hub",
+      "title": "Hyperlink Graph Analysis in Web Search",
+      "headings": "Directed Graph Edges | Authority and Citation Flow",
+      "body": "Hyperlinks act as endorsements between webpages. When influential pages link to a target document, its PageRank score increases. Iterative power computation updates every page score from incoming link ratios until convergence.",
+      "links": [
+        "https://ir-textbook.example.edu/pagerank-algorithm",
+        "https://ir-textbook.example.edu/information-retrieval"
+      ]
+    },
+    {
+      "url": "https://ir-textbook.example.edu/boolean-retrieval",
+      "title": "Inverted Index and Boolean Query Retrieval",
+      "headings": "Postings Lists | Dictionary Terms | Exact Matching",
+      "body": "An inverted index maps each vocabulary term to a postings list of document identifiers containing that term. While Boolean retrieval checks term presence, ranked retrieval extends the inverted index with TF-IDF and zone weights for ordered search results.",
+      "links": [
+        "https://ir-textbook.example.edu/tfidf-weighting",
+        "https://ir-textbook.example.edu/inverted-index-notes"
+      ]
+    },
+    {
+      "url": "https://ir-textbook.example.edu/python-search-guide",
+      "title": "Building a Search Engine in Python and SQLite",
+      "headings": "FastAPI Backend | SQLite Storage | BeautifulSoup Parsing",
+      "body": "Python provides clean libraries for parsing HTML webpages with BeautifulSoup and serving search APIs with FastAPI. Storing pages, hyperlinks, and PageRank scores in SQLite allows deterministic ranking without external databases.",
+      "links": [
+        "https://ir-textbook.example.edu/web-crawling",
+        "https://ir-textbook.example.edu/search-architecture"
+      ]
+    },
+    {
+      "url": "https://ir-textbook.example.edu/evaluation-metrics",
+      "title": "Evaluating Search Ranking Quality",
+      "headings": "Precision and Recall | Relevance Judgments",
+      "body": "Evaluating information retrieval systems relies on precision, recall, and ranked result inspection. Inspecting individual zone score, TF-IDF score, and PageRank score helps engineers tune ranking weights responsibly.",
+      "links": [
+        "https://ir-textbook.example.edu/information-retrieval",
+        "https://ir-textbook.example.edu/search-architecture"
+      ]
+    },
+    {
+      "url": "https://ir-textbook.example.edu/markov-chains-archive",
+      "title": "Markov Chain Convergence Monograph",
+      "headings": "Stationary Distribution | Stochastic Transition Matrix",
+      "body": "A finite ergodic Markov chain converges to a unique stationary distribution independent of the initial vector. In PageRank computation, teleportation guarantees irreducibility and aperiodicity even when graphs contain dangling nodes or cycles.",
+      "links": []
+    },
+    {
+      "url": "https://ir-textbook.example.edu/inverted-index-notes",
+      "title": "Lecture Notes on Tokenization and Postings Compression",
+      "headings": "Lexical Analysis | Term Normalization",
+      "body": "Tokenization splits raw webpage text into normalized alphanumeric terms for zone indexing and TF-IDF calculation. Consistent tokenization across indexing and query parsing ensures accurate document matching.",
+      "links": []
+    }
+  ]
+}

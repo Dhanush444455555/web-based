@@ -16,20 +16,24 @@ from backend.database import (
     delete_page,
     get_all_pages,
     get_config,
-    get_page_summaries,
+    get_graph_stats_data,
+    get_page_with_links,
     init_db,
 )
 from backend.models import (
     CrawlRequest,
     CrawlResponse,
+    PageDetailResponse,
     RankingConfig,
     RecomputeResponse,
     SearchResponse,
     StatsResponse,
+    TextbookSectionSchema,
 )
 from backend.search.search_engine import SearchEngine
 from backend.services.crawl_service import crawl_and_index, load_sample_and_rank
 from backend.services.ranking_service import recompute_pagerank, update_ranking_config
+from backend.textbook_content import get_textbook_entry
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = PROJECT_ROOT / "frontend"
@@ -100,7 +104,7 @@ def load_sample() -> dict:
 def get_stats() -> StatsResponse:
     """Return indexed page summaries, link graph metrics, and active configuration."""
     init_db(DEFAULT_DB_PATH)
-    summaries, total_links, dangling_nodes = get_page_summaries(DEFAULT_DB_PATH)
+    summaries, total_links, dangling_nodes, edges, dangling_urls = get_graph_stats_data(DEFAULT_DB_PATH)
     config = get_config(DEFAULT_DB_PATH)
     return StatsResponse(
         total_pages=len(summaries),
@@ -108,6 +112,39 @@ def get_stats() -> StatsResponse:
         dangling_nodes=dangling_nodes,
         config=config,
         pages=summaries,
+        edges=edges,
+        dangling_urls=dangling_urls,
+    )
+
+
+@app.get("/api/page", response_model=PageDetailResponse)
+def read_page_detail(url: str = Query(..., min_length=1, description="Indexed webpage URL")) -> PageDetailResponse:
+    """Return full stored webpage content, incoming/outgoing links, and textbook chapter sections."""
+    init_db(DEFAULT_DB_PATH)
+    result = get_page_with_links(url, db_path=DEFAULT_DB_PATH)
+    if result is None:
+        raise HTTPException(status_code=404, detail=f"Page not found: {url}")
+
+    page, inlinks, outlinks = result
+    textbook = get_textbook_entry(url)
+    sections = (
+        [TextbookSectionSchema(**sec) for sec in textbook["sections"]]
+        if textbook is not None
+        else []
+    )
+    return PageDetailResponse(
+        id=page.id or 0,
+        url=page.url,
+        title=page.title or page.url,
+        headings=page.headings,
+        body=page.body,
+        pagerank_score=page.pagerank_score,
+        crawled_at=page.crawled_at,
+        inlinks=inlinks,
+        outlinks=outlinks,
+        textbook_chapter=textbook["chapter"] if textbook else None,
+        textbook_reference_url=textbook["reference_url"] if textbook else None,
+        textbook_sections=sections,
     )
 
 
@@ -164,3 +201,9 @@ def serve_results() -> FileResponse:
 def serve_admin() -> FileResponse:
     """Serve the crawler and ranking admin page."""
     return FileResponse(FRONTEND_DIR / "admin.html")
+
+
+@app.get("/page.html")
+def serve_page_reader() -> FileResponse:
+    """Serve the textbook & indexed page content reader."""
+    return FileResponse(FRONTEND_DIR / "page.html")

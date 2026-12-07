@@ -11,6 +11,14 @@ function fmt(num) {
   return Number(num ?? 0).toFixed(4);
 }
 
+function isSyntheticTextbookUrl(url) {
+  return String(url || "").startsWith("https://ir-textbook.example.edu/");
+}
+
+function getPageReaderUrl(url) {
+  return `/page.html?url=${encodeURIComponent(url)}`;
+}
+
 function buildZoneBadge(label, terms) {
   const hit = terms && terms.length > 0;
   const suffix = hit ? `: ${terms.map(escapeHtml).join(", ")}` : ": none";
@@ -60,9 +68,13 @@ async function runSearch(query) {
               <div>
                 <h2 class="result-title">
                   <span class="result-rank">#${idx + 1}</span>
-                  <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title)}</a>
+                  <a href="${isSyntheticTextbookUrl(item.url) ? getPageReaderUrl(item.url) : escapeHtml(item.url)}"${isSyntheticTextbookUrl(item.url) ? "" : ' target="_blank" rel="noopener noreferrer"'}>${escapeHtml(item.title)}</a>
                 </h2>
-                <div class="result-url">${escapeHtml(item.url)}</div>
+                <div class="result-url">
+                  ${escapeHtml(item.url)}
+                  &nbsp;&middot;&nbsp;
+                  <a href="${getPageReaderUrl(item.url)}">${isSyntheticTextbookUrl(item.url) ? "Read Textbook Content" : "View Indexed Content"}</a>
+                </div>
               </div>
               <div class="final-pill">
                 <small>Final Score</small>

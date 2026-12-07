@@ -22,23 +22,29 @@
     <h1 style="margin-top: 0.25rem;">Crawler &amp; Ranking Administration</h1>
 
     <section class="stats-row">
-      <div class="stat-card">
+      <button type="button" class="stat-card stat-card-btn" data-detail="pages" aria-expanded="false">
         <small>Indexed Webpages</small>
         <strong id="stat-pages">-</strong>
-      </div>
-      <div class="stat-card">
+        <span class="stat-hint">Click to view pages</span>
+      </button>
+      <button type="button" class="stat-card stat-card-btn" data-detail="links" aria-expanded="false">
         <small>Directed Link Edges</small>
         <strong id="stat-links">-</strong>
-      </div>
-      <div class="stat-card">
+        <span class="stat-hint">Click to view edges</span>
+      </button>
+      <button type="button" class="stat-card stat-card-btn" data-detail="dangling" aria-expanded="false">
         <small>Dangling Nodes</small>
         <strong id="stat-dangling">-</strong>
-      </div>
-      <div class="stat-card">
+        <span class="stat-hint">Click to view dangling nodes</span>
+      </button>
+      <button type="button" class="stat-card stat-card-btn" data-detail="alpha" aria-expanded="false">
         <small>Teleportation (&alpha;)</small>
         <strong id="stat-alpha">-</strong>
-      </div>
+        <span class="stat-hint">Click to view formula &amp; weights</span>
+      </button>
     </section>
+
+    <section id="stat-detail-panel" class="card stat-detail-panel" hidden></section>
 
     <div class="grid-2">
       <section class="card">

@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Iterator, List, Optional, Tuple
 
-from backend.models import PageData, PageSummary, RankingConfig
+from backend.models import LinkEdge, PageData, PageLinkRef, PageSummary, RankingConfig
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 _BUNDLED_DB_PATH = PROJECT_ROOT / "data" / "search_engine.db"
@@ -212,22 +212,33 @@ def delete_page(url: str, db_path: Path = DEFAULT_DB_PATH) -> bool:
         return cursor.rowcount > 0
 
 
-def get_page_summaries(db_path: Path = DEFAULT_DB_PATH) -> Tuple[List[PageSummary], int, int]:
-    """Return page summaries ordered by PageRank descending, plus total link and dangling node counts."""
+def get_graph_stats_data(
+    db_path: Path = DEFAULT_DB_PATH,
+) -> Tuple[List[PageSummary], int, int, List[LinkEdge], List[str]]:
+    """Return page summaries, edge count, dangling node count, edge list, and dangling URLs."""
     pages = get_all_pages(db_path)
     links = get_all_links(db_path)
-    known_urls = {p.url for p in pages}
+    title_by_url: Dict[str, str] = {p.url: (p.title or p.url) for p in pages}
+    known_urls = set(title_by_url)
 
     inlinks: Dict[str, int] = {u: 0 for u in known_urls}
     outlinks: Dict[str, int] = {u: 0 for u in known_urls}
-    valid_edges = 0
+    edges: List[LinkEdge] = []
     for src, dst in links:
         if src in known_urls and dst in known_urls and src != dst:
             outlinks[src] += 1
             inlinks[dst] += 1
-            valid_edges += 1
+            edges.append(
+                LinkEdge(
+                    source_url=src,
+                    source_title=title_by_url[src],
+                    target_url=dst,
+                    target_title=title_by_url[dst],
+                )
+            )
 
-    dangling_nodes = sum(1 for u in known_urls if outlinks[u] == 0)
+    sorted_pages = sorted(pages, key=lambda item: item.pagerank_score, reverse=True)
+    dangling_urls = [p.url for p in sorted_pages if outlinks[p.url] == 0]
     summaries = [
         PageSummary(
             id=p.id or 0,
@@ -240,9 +251,50 @@ def get_page_summaries(db_path: Path = DEFAULT_DB_PATH) -> Tuple[List[PageSummar
             outlink_count=outlinks[p.url],
             crawled_at=p.crawled_at,
         )
-        for p in sorted(pages, key=lambda item: item.pagerank_score, reverse=True)
+        for p in sorted_pages
     ]
+    return summaries, len(edges), len(dangling_urls), edges, dangling_urls
+
+
+def get_page_summaries(db_path: Path = DEFAULT_DB_PATH) -> Tuple[List[PageSummary], int, int]:
+    """Return page summaries ordered by PageRank descending, plus total link and dangling node counts."""
+    summaries, valid_edges, dangling_nodes, _, _ = get_graph_stats_data(db_path)
     return summaries, valid_edges, dangling_nodes
+
+
+def get_page_with_links(
+    url: str, db_path: Path = DEFAULT_DB_PATH
+) -> Optional[Tuple[PageData, List[PageLinkRef], List[PageLinkRef]]]:
+    """Return a single stored page along with its incoming and outgoing link references."""
+    pages = get_all_pages(db_path)
+    by_url = {p.url: p for p in pages}
+    target_page = by_url.get(url)
+    if target_page is None:
+        return None
+
+    links = get_all_links(db_path)
+    inlinks: List[PageLinkRef] = []
+    outlinks: List[PageLinkRef] = []
+    for src, dst in links:
+        if dst == url and src != url:
+            src_page = by_url.get(src)
+            inlinks.append(
+                PageLinkRef(
+                    url=src,
+                    title=(src_page.title or src) if src_page else src,
+                    indexed=src_page is not None,
+                )
+            )
+        if src == url and dst != url:
+            dst_page = by_url.get(dst)
+            outlinks.append(
+                PageLinkRef(
+                    url=dst,
+                    title=(dst_page.title or dst) if dst_page else dst,
+                    indexed=dst_page is not None,
+                )
+            )
+    return target_page, inlinks, outlinks
 
 
 def load_sample_dataset(

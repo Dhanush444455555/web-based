@@ -115,6 +115,48 @@ class RecomputeResponse(BaseModel):
     top_pages: List[PageSummary]
 
 
+class LinkEdge(BaseModel):
+    """Directed hyperlink edge between two webpages."""
+
+    source_url: str
+    source_title: str
+    target_url: str
+    target_title: str = ""
+
+
+class PageLinkRef(BaseModel):
+    """Reference to a linked page in the graph."""
+
+    url: str
+    title: str
+    indexed: bool = True
+
+
+class TextbookSectionSchema(BaseModel):
+    """Structured textbook section for reader rendering."""
+
+    heading: str
+    content: str
+    formula: Optional[str] = None
+
+
+class PageDetailResponse(BaseModel):
+    """Full stored webpage content, graph links, and textbook chapter material."""
+
+    id: int
+    url: str
+    title: str
+    headings: str
+    body: str
+    pagerank_score: float
+    crawled_at: str
+    inlinks: List[PageLinkRef] = Field(default_factory=list)
+    outlinks: List[PageLinkRef] = Field(default_factory=list)
+    textbook_chapter: Optional[str] = None
+    textbook_reference_url: Optional[str] = None
+    textbook_sections: List[TextbookSectionSchema] = Field(default_factory=list)
+
+
 class StatsResponse(BaseModel):
     """Overview statistics for the admin dashboard."""
 
@@ -123,3 +165,5 @@ class StatsResponse(BaseModel):
     dangling_nodes: int
     config: RankingConfig
     pages: List[PageSummary]
+    edges: List[LinkEdge] = Field(default_factory=list)
+    dangling_urls: List[str] = Field(default_factory=list)

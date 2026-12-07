@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -13,7 +14,14 @@ from typing import Dict, Iterator, List, Optional, Tuple
 from backend.models import PageData, PageSummary, RankingConfig
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_DB_PATH = Path(os.environ.get("SEARCH_ENGINE_DB", PROJECT_ROOT / "data" / "search_engine.db"))
+_BUNDLED_DB_PATH = PROJECT_ROOT / "data" / "search_engine.db"
+if os.environ.get("SEARCH_ENGINE_DB"):
+    DEFAULT_DB_PATH = Path(os.environ["SEARCH_ENGINE_DB"])
+elif os.environ.get("VERCEL"):
+    # Vercel Functions have a read-only bundle filesystem; only /tmp is writable.
+    DEFAULT_DB_PATH = Path("/tmp/search_engine.db")
+else:
+    DEFAULT_DB_PATH = _BUNDLED_DB_PATH
 DEFAULT_SAMPLE_PATH = PROJECT_ROOT / "data" / "sample_pages.json"
 
 DEFAULT_CONFIG = RankingConfig()
@@ -24,10 +32,24 @@ def _utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def _ensure_seeded_tmp_db(db_path: Path) -> None:
+    """Copy the bundled pre-seeded SQLite database into /tmp on Vercel if missing."""
+    if (
+        os.environ.get("VERCEL")
+        and db_path == DEFAULT_DB_PATH
+        and not db_path.exists()
+        and _BUNDLED_DB_PATH.exists()
+        and _BUNDLED_DB_PATH != db_path
+    ):
+        db_path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(_BUNDLED_DB_PATH, db_path)
+
+
 @contextmanager
 def get_connection(db_path: Path = DEFAULT_DB_PATH) -> Iterator[sqlite3.Connection]:
     """Yield a configured SQLite connection with row access and foreign keys enabled."""
     db_path = Path(db_path)
+    _ensure_seeded_tmp_db(db_path)
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(db_path))
     conn.row_factory = sqlite3.Row

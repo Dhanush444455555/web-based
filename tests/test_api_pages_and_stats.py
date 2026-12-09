@@ -1,4 +1,4 @@
-"""API tests for stat detail payloads and the textbook page reader endpoint."""
+"""API tests for stat detail payloads, full textbook search, and the page reader endpoint."""
 
 from fastapi.testclient import TestClient
 
@@ -18,22 +18,28 @@ def test_stats_and_textbook_page_endpoints(tmp_path, monkeypatch):
     stats_res = client.get("/api/stats")
     assert stats_res.status_code == 200
     stats = stats_res.json()
-    assert stats["total_pages"] == 12
+    assert stats["total_pages"] == 121
     assert len(stats["edges"]) == stats["total_links"]
     assert len(stats["dangling_urls"]) == stats["dangling_nodes"]
-    assert "https://ir-textbook.example.edu/markov-chains-archive" in stats["dangling_urls"]
+    assert stats["dangling_nodes"] >= 1
 
     page_res = client.get(
         "/api/page",
-        params={"url": "https://ir-textbook.example.edu/pagerank-algorithm"},
+        params={"url": "https://ir-textbook.example.edu/ch21-21-2-pagerank"},
     )
     assert page_res.status_code == 200
     page = page_res.json()
-    assert page["textbook_chapter"]
-    assert page["textbook_reference_url"] == "https://nlp.stanford.edu/IR-book/"
+    assert "Chapter 21" in page["textbook_chapter"]
+    assert page["textbook_reference_url"] is None
     assert len(page["textbook_sections"]) >= 2
-    assert len(page["outlinks"]) == 3
+    assert len(page["outlinks"]) >= 1
     assert len(page["inlinks"]) >= 1
+
+    search_res = client.get("/api/search", params={"q": "soundex"})
+    assert search_res.status_code == 200
+    search_payload = search_res.json()
+    assert search_payload["total_results"] >= 1
+    assert search_payload["results"][0]["url"] == "https://ir-textbook.example.edu/ch03-3-4-phonetic-correction"
 
     missing_res = client.get("/api/page", params={"url": "https://ir-textbook.example.edu/missing"})
     assert missing_res.status_code == 404

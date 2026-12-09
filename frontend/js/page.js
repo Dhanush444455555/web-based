@@ -11,6 +11,15 @@ function isSyntheticTextbookUrl(url) {
   return String(url || "").startsWith("https://ir-textbook.example.edu/");
 }
 
+function formatParagraphs(text) {
+  return String(text || "")
+    .split(/\n{2,}/)
+    .map((para) => para.trim())
+    .filter(Boolean)
+    .map((para) => `<p>${escapeHtml(para)}</p>`)
+    .join("");
+}
+
 function renderLinkList(links, emptyMessage) {
   if (!links || !links.length) {
     return `<p style="color: var(--text-muted); font-size: 0.88rem; margin: 0;">${escapeHtml(emptyMessage)}</p>`;
@@ -58,11 +67,6 @@ async function loadPageDetail() {
       : `<span class="algo-ref">Indexed Webpage</span>`;
 
     const externalButtons = [];
-    if (data.textbook_reference_url) {
-      externalButtons.push(
-        `<a class="btn btn-primary" href="${escapeHtml(data.textbook_reference_url)}" target="_blank" rel="noopener noreferrer">Open Official Stanford IIR Book &nearr;</a>`
-      );
-    }
     if (!isSyntheticTextbookUrl(data.url)) {
       externalButtons.push(
         `<a class="btn btn-secondary" href="${escapeHtml(data.url)}" target="_blank" rel="noopener noreferrer">Open Original URL &nearr;</a>`
@@ -78,7 +82,7 @@ async function loadPageDetail() {
               (sec) => `
               <div class="textbook-section">
                 <h3>${escapeHtml(sec.heading)}</h3>
-                <p>${escapeHtml(sec.content)}</p>
+                ${formatParagraphs(sec.content)}
                 ${sec.formula ? `<pre class="formula-block">${escapeHtml(sec.formula)}</pre>` : ""}
               </div>
             `
@@ -119,7 +123,7 @@ async function loadPageDetail() {
         </div>
         <div class="zone-detail-box">
           <strong>Body Zone</strong>
-          <p>${escapeHtml(data.body || "No body text extracted.")}</p>
+          ${data.body ? formatParagraphs(data.body) : "<p>No body text extracted.</p>"}
         </div>
         <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.65rem;">
           Indexed at: <code>${escapeHtml(data.crawled_at)}</code>

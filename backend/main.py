@@ -33,7 +33,7 @@ from backend.models import (
 from backend.search.search_engine import SearchEngine
 from backend.services.crawl_service import crawl_and_index, load_sample_and_rank
 from backend.services.ranking_service import recompute_pagerank, update_ranking_config
-from backend.textbook_content import get_textbook_entry
+from backend.textbook_content import get_textbook_entry_for_page
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = PROJECT_ROOT / "frontend"
@@ -126,7 +126,12 @@ def read_page_detail(url: str = Query(..., min_length=1, description="Indexed we
         raise HTTPException(status_code=404, detail=f"Page not found: {url}")
 
     page, inlinks, outlinks = result
-    textbook = get_textbook_entry(url)
+    textbook = get_textbook_entry_for_page(
+        url=page.url,
+        title=page.title,
+        headings=page.headings,
+        body=page.body,
+    )
     sections = (
         [TextbookSectionSchema(**sec) for sec in textbook["sections"]]
         if textbook is not None

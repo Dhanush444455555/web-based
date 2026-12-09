@@ -381,20 +381,25 @@ a:hover {
 }
 
 .stat-card {
+  display: flex;
+  flex-direction: column;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 1rem;
 }
 
+.stat-card span,
 .stat-card small {
   color: var(--text-muted);
   display: block;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
 }
 
 .stat-card strong {
-  font-size: 1.45rem;
+  display: block;
+  font-size: 1.5rem;
+  margin-top: 0.25rem;
 }
 
 .form-group {

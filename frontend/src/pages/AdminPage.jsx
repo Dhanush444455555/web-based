@@ -24,19 +24,11 @@ export default function AdminPage() {
   const [sameDomain, setSameDomain] = useState(true);
   const [crawlStatus, setCrawlStatus] = useState({ msg: "", err: false });
 
-  const [tfidfWeight, setTfidfWeight] = useState(0.6);
-  const [pagerankWeight, setPagerankWeight] = useState(0.4);
-  const [alpha, setAlpha] = useState(0.1);
-  const [configStatus, setConfigStatus] = useState({ msg: "", err: false });
-
   async function loadStats() {
     const res = await fetch("/api/stats");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     setStats(data);
-    setTfidfWeight(data.config.text_relevance_weight);
-    setPagerankWeight(data.config.pagerank_weight);
-    setAlpha(data.config.teleportation_prob);
   }
 
   useEffect(() => {
@@ -111,27 +103,6 @@ export default function AdminPage() {
     }
   }
 
-  async function handleSaveConfig(e) {
-    e.preventDefault();
-    try {
-      const res = await fetch("/api/config", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          text_relevance_weight: Number(tfidfWeight),
-          pagerank_weight: Number(pagerankWeight),
-          teleportation_prob: Number(alpha),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
-      setConfigStatus({ msg: "Configuration saved.", err: false });
-      await loadStats();
-    } catch (err) {
-      setConfigStatus({ msg: `Failed to save configuration: ${err.message}`, err: true });
-    }
-  }
-
   async function handleDelete(url) {
     const res = await fetch(`/api/pages?url=${encodeURIComponent(url)}`, { method: "DELETE" });
     if (res.ok) {
@@ -153,7 +124,7 @@ export default function AdminPage() {
 
   return (
     <main className="container">
-      <section className="stat-grid">
+      <section className="stats-row">
         {[
           { key: "pages", label: "Indexed Webpages", val: stats?.total_pages ?? "-" },
           { key: "links", label: "Directed Link Edges", val: stats?.total_links ?? "-" },
@@ -317,127 +288,74 @@ export default function AdminPage() {
         </section>
       )}
 
-      <div className="grid-2">
-        <section className="card">
-          <h2>Live Web Crawler</h2>
-          <p style={{ color: "var(--text-muted)", fontSize: "0.9rem", marginTop: 0 }}>
-            Enter one seed URL per line to crawl real webpages, extract links, and update PageRank.
-          </p>
-          <form onSubmit={handleCrawlSubmit}>
+      <section className="card">
+        <h2>Live Web Crawler</h2>
+        <p style={{ color: "var(--text-muted)", fontSize: "0.9rem", marginTop: 0 }}>
+          Enter one seed URL per line to crawl real webpages, extract links, and update PageRank.
+        </p>
+        <form onSubmit={handleCrawlSubmit}>
+          <div className="form-group">
+            <label htmlFor="seed-urls">Seed URLs (one per line)</label>
+            <textarea
+              id="seed-urls"
+              rows={4}
+              value={seedUrls}
+              onChange={(e) => setSeedUrls(e.target.value)}
+              placeholder="https://example.com"
+            />
+          </div>
+          <div className="form-row">
             <div className="form-group">
-              <label htmlFor="seed-urls">Seed URLs (one per line)</label>
-              <textarea
-                id="seed-urls"
-                rows={4}
-                value={seedUrls}
-                onChange={(e) => setSeedUrls(e.target.value)}
-                placeholder="https://example.com"
-              />
-            </div>
-            <div className="form-row">
-              <div className="form-group">
-                <label htmlFor="max-pages">Max Pages</label>
-                <input
-                  id="max-pages"
-                  type="number"
-                  min="1"
-                  max="100"
-                  value={maxPages}
-                  onChange={(e) => setMaxPages(e.target.value)}
-                />
-              </div>
-              <div className="form-group">
-                <label htmlFor="max-depth">Max Depth</label>
-                <input
-                  id="max-depth"
-                  type="number"
-                  min="0"
-                  max="5"
-                  value={maxDepth}
-                  onChange={(e) => setMaxDepth(e.target.value)}
-                />
-              </div>
-            </div>
-            <div className="form-group" style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+              <label htmlFor="max-pages">Max Pages</label>
               <input
-                id="same-domain"
-                type="checkbox"
-                checked={sameDomain}
-                onChange={(e) => setSameDomain(e.target.checked)}
-                style={{ width: "auto" }}
-              />
-              <label htmlFor="same-domain" style={{ margin: 0 }}>
-                Restrict BFS crawl to same domain
-              </label>
-            </div>
-            <div style={{ display: "flex", gap: "0.65rem", flexWrap: "wrap" }}>
-              <button type="submit" className="btn btn-primary">
-                Crawl &amp; Index
-              </button>
-              <button type="button" className="btn btn-secondary" onClick={handleRecompute}>
-                Recompute PageRank
-              </button>
-              <button type="button" className="btn btn-secondary" onClick={handleLoadSample}>
-                Reload Textbook Dataset
-              </button>
-            </div>
-          </form>
-          {crawlStatus.msg && (
-            <div className={`status-box ${crawlStatus.err ? "err" : "ok"}`}>{crawlStatus.msg}</div>
-          )}
-        </section>
-
-        <section className="card">
-          <h2>Two-Algorithm Ranking Configuration</h2>
-          <p style={{ color: "var(--text-muted)", fontSize: "0.9rem", marginTop: 0 }}>
-            Balance keyword relevance (TF-IDF) against link authority (PageRank).
-          </p>
-          <form onSubmit={handleSaveConfig}>
-            <div className="form-row">
-              <div className="form-group">
-                <label htmlFor="cfg-tfidf">TF-IDF Weight</label>
-                <input
-                  id="cfg-tfidf"
-                  type="number"
-                  step="0.05"
-                  min="0"
-                  value={tfidfWeight}
-                  onChange={(e) => setTfidfWeight(e.target.value)}
-                />
-              </div>
-              <div className="form-group">
-                <label htmlFor="cfg-pr">PageRank Weight</label>
-                <input
-                  id="cfg-pr"
-                  type="number"
-                  step="0.05"
-                  min="0"
-                  value={pagerankWeight}
-                  onChange={(e) => setPagerankWeight(e.target.value)}
-                />
-              </div>
-            </div>
-            <div className="form-group">
-              <label htmlFor="cfg-alpha">PageRank Teleportation (&alpha;)</label>
-              <input
-                id="cfg-alpha"
+                id="max-pages"
                 type="number"
-                step="0.05"
-                min="0.01"
-                max="0.99"
-                value={alpha}
-                onChange={(e) => setAlpha(e.target.value)}
+                min="1"
+                max="100"
+                value={maxPages}
+                onChange={(e) => setMaxPages(e.target.value)}
               />
             </div>
+            <div className="form-group">
+              <label htmlFor="max-depth">Max Depth</label>
+              <input
+                id="max-depth"
+                type="number"
+                min="0"
+                max="5"
+                value={maxDepth}
+                onChange={(e) => setMaxDepth(e.target.value)}
+              />
+            </div>
+          </div>
+          <div className="form-group" style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <input
+              id="same-domain"
+              type="checkbox"
+              checked={sameDomain}
+              onChange={(e) => setSameDomain(e.target.checked)}
+              style={{ width: "auto" }}
+            />
+            <label htmlFor="same-domain" style={{ margin: 0 }}>
+              Restrict BFS crawl to same domain
+            </label>
+          </div>
+          <div style={{ display: "flex", gap: "0.65rem", flexWrap: "wrap" }}>
             <button type="submit" className="btn btn-primary">
-              Save Weights &amp; Update PageRank
+              Crawl &amp; Index
             </button>
-          </form>
-          {configStatus.msg && (
-            <div className={`status-box ${configStatus.err ? "err" : "ok"}`}>{configStatus.msg}</div>
-          )}
-        </section>
-      </div>
+            <button type="button" className="btn btn-secondary" onClick={handleRecompute}>
+              Recompute PageRank
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={handleLoadSample}>
+              Reload Textbook Dataset
+            </button>
+          </div>
+        </form>
+        {crawlStatus.msg && (
+          <div className={`status-box ${crawlStatus.err ? "err" : "ok"}`}>{crawlStatus.msg}</div>
+        )}
+      </section>
 
       <section className="card" style={{ marginTop: "1.5rem" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "1rem", flexWrap: "wrap" }}>

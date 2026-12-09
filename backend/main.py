@@ -178,37 +178,48 @@ def remove_page(url: str = Query(..., min_length=1)) -> dict:
     return {"deleted": url, "message": "Page deleted and PageRank updated."}
 
 
-# Serve frontend pages and static assets directly from the same origin.
-if FRONTEND_DIR.exists():
-    app.mount("/css", StaticFiles(directory=FRONTEND_DIR / "css"), name="css")
-    app.mount("/js", StaticFiles(directory=FRONTEND_DIR / "js"), name="js")
+# Serve built React SPA assets (frontend/dist) and fallback routes cleanly.
+DIST_DIR = FRONTEND_DIR / "dist"
+ASSETS_DIR = DIST_DIR / "assets"
+if ASSETS_DIR.exists():
+    app.mount("/assets", StaticFiles(directory=ASSETS_DIR), name="assets")
+
+
+def _serve_spa() -> FileResponse:
+    dist_index = DIST_DIR / "index.html"
+    if dist_index.exists():
+        return FileResponse(dist_index)
+    return FileResponse(FRONTEND_DIR / "index.html")
 
 
 @app.get("/")
 def serve_index() -> FileResponse:
-    """Serve the search homepage."""
-    return FileResponse(FRONTEND_DIR / "index.html")
+    """Serve the React search homepage."""
+    return _serve_spa()
 
 
 @app.get("/index.html")
 def serve_index_html() -> FileResponse:
-    """Serve the search homepage via /index.html."""
-    return FileResponse(FRONTEND_DIR / "index.html")
+    """Serve the React app via /index.html."""
+    return _serve_spa()
 
 
+@app.get("/results")
 @app.get("/results.html")
 def serve_results() -> FileResponse:
-    """Serve the search results page."""
-    return FileResponse(FRONTEND_DIR / "results.html")
+    """Serve the React search results route."""
+    return _serve_spa()
 
 
+@app.get("/admin")
 @app.get("/admin.html")
 def serve_admin() -> FileResponse:
-    """Serve the crawler and ranking admin page."""
-    return FileResponse(FRONTEND_DIR / "admin.html")
+    """Serve the React crawler and ranking admin route."""
+    return _serve_spa()
 
 
+@app.get("/page")
 @app.get("/page.html")
 def serve_page_reader() -> FileResponse:
-    """Serve the textbook & indexed page content reader."""
-    return FileResponse(FRONTEND_DIR / "page.html")
+    """Serve the React textbook and webpage content reader route."""
+    return _serve_spa()

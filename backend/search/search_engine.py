@@ -1,4 +1,4 @@
-"""Search engine orchestrating Weighted Zone Scoring, TF-IDF, and PageRank."""
+"""Search engine orchestrating strictly two algorithms: TF-IDF and PageRank."""
 
 from __future__ import annotations
 
@@ -7,8 +7,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 from backend.algorithms.pagerank import PageRankCalculator
-from backend.algorithms.tfidf import TfIdfScorer
-from backend.algorithms.weighted_zone import WeightedZoneScorer, tokenize
+from backend.algorithms.tfidf import TfIdfScorer, tokenize
 from backend.database import DEFAULT_DB_PATH, get_all_pages, get_config
 from backend.models import PageData, RankingConfig, SearchResponse, SearchResultItem
 
@@ -50,8 +49,20 @@ def _build_snippet(body: str, headings: str, query_terms: List[str], max_length:
     return snippet
 
 
+def _extract_matched_zones(page: PageData, query_terms: List[str]) -> Dict[str, List[str]]:
+    """Identify which document fields contain each query term for result highlights."""
+    title_terms = set(tokenize(page.title))
+    headings_terms = set(tokenize(page.headings))
+    body_terms = set(tokenize(page.body))
+    return {
+        "title": [t for t in query_terms if t in title_terms],
+        "headings": [t for t in query_terms if t in headings_terms],
+        "body": [t for t in query_terms if t in body_terms],
+    }
+
+
 class SearchEngine:
-    """Executes the two-stage textbook ranking pipeline over indexed webpages."""
+    """Executes the two-algorithm ranking pipeline (TF-IDF + PageRank) over indexed webpages."""
 
     def __init__(self, pages: List[PageData], config: Optional[RankingConfig] = None) -> None:
         self.pages = pages
@@ -69,15 +80,6 @@ class SearchEngine:
             for p in pages
         ]
 
-        self.zone_scorer = WeightedZoneScorer(
-            {
-                "title": self.config.title_weight,
-                "headings": self.config.headings_weight,
-                "body": self.config.body_weight,
-            }
-        )
-        self.zone_scorer.build_index(docs)
-
         self.tfidf_scorer = TfIdfScorer()
         self.tfidf_scorer.build_index(docs)
 
@@ -92,7 +94,7 @@ class SearchEngine:
         return cls(pages=pages, config=config)
 
     def search(self, query: str) -> SearchResponse:
-        """Rank matching webpages using Weighted Zone Scoring, TF-IDF, and PageRank."""
+        """Rank matching webpages using TF-IDF relevance and PageRank trust scores."""
         query_terms = list(dict.fromkeys(tokenize(query)))
         if not query_terms or not self.pages:
             return SearchResponse(
@@ -104,38 +106,25 @@ class SearchEngine:
                 results=[],
             )
 
-        zone_results = self.zone_scorer.score_query(query)
         tfidf_results = self.tfidf_scorer.score_query(query)
-
-        # Only return pages where at least one query term matched.
-        matching_urls = set(zone_results.keys()) | set(tfidf_results.keys())
-
-        w_zone, w_tfidf = _normalize_pair(
-            self.config.zone_weight, self.config.tfidf_weight, 0.4, 0.6
-        )
         w_text, w_pr = _normalize_pair(
-            self.config.text_relevance_weight, self.config.pagerank_weight, 0.7, 0.3
+            self.config.text_relevance_weight, self.config.pagerank_weight, 0.6, 0.4
         )
 
         ranked_items: List[SearchResultItem] = []
-        for url in matching_urls:
+        for url, t_res in tfidf_results.items():
             page = self.pages_by_url.get(url)
             if not page:
                 continue
 
-            z_res = zone_results.get(url)
-            t_res = tfidf_results.get(url)
-
-            zone_score = z_res.score if z_res else 0.0
-            tfidf_raw = t_res.raw_score if t_res else 0.0
-            tfidf_norm = t_res.normalized_score if t_res else 0.0
-            matched_zones = z_res.matched_zones if z_res else {"title": [], "headings": [], "body": []}
+            tfidf_raw = t_res.raw_score
+            tfidf_norm = t_res.normalized_score
+            matched_zones = _extract_matched_zones(page, query_terms)
             matched_terms = sorted({term for terms in matched_zones.values() for term in terms})
 
-            text_relevance = (w_zone * zone_score) + (w_tfidf * tfidf_norm)
             pr_raw = page.pagerank_score
             pr_norm = self.normalized_pr_scores.get(url, 0.0)
-            final_score = (w_text * text_relevance) + (w_pr * pr_norm)
+            final_score = (w_text * tfidf_norm) + (w_pr * pr_norm)
 
             ranked_items.append(
                 SearchResultItem(
@@ -145,10 +134,8 @@ class SearchEngine:
                     snippet=_build_snippet(page.body, page.headings, query_terms),
                     matched_terms=matched_terms,
                     matched_zones=matched_zones,
-                    zone_score=round(zone_score, 6),
                     tfidf_score=round(tfidf_raw, 6),
                     normalized_tfidf_score=round(tfidf_norm, 6),
-                    text_relevance_score=round(text_relevance, 6),
                     pagerank_score=round(pr_raw, 6),
                     normalized_pagerank_score=round(pr_norm, 6),
                     final_score=round(final_score, 6),
@@ -156,7 +143,7 @@ class SearchEngine:
             )
 
         ranked_items.sort(
-            key=lambda item: (-item.final_score, -item.text_relevance_score, item.url)
+            key=lambda item: (-item.final_score, -item.normalized_tfidf_score, item.url)
         )
 
         return SearchResponse(

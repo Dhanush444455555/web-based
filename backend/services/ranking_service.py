@@ -57,12 +57,8 @@ def update_ranking_config(
     db_path: Path = DEFAULT_DB_PATH,
 ) -> RankingConfig:
     """Validate and save ranking weights, recomputing PageRank if alpha changed."""
-    if (new_config.title_weight + new_config.headings_weight + new_config.body_weight) <= 0:
-        raise ValueError("At least one zone weight must be greater than zero.")
-    if (new_config.zone_weight + new_config.tfidf_weight) <= 0:
-        raise ValueError("Zone and TF-IDF combination weights must sum to more than zero.")
     if (new_config.text_relevance_weight + new_config.pagerank_weight) <= 0:
-        raise ValueError("Text relevance and PageRank weights must sum to more than zero.")
+        raise ValueError("TF-IDF and PageRank weights must sum to more than zero.")
 
     previous = get_config(db_path)
     saved = save_config(new_config, db_path)

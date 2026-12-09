@@ -1,82 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Web Page Ranking Search Engine</title>
-  <link rel="stylesheet" href="/css/style.css" />
-</head>
-<body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-badge">IIR</span>
-      <span>Web Page Ranking</span>
-    </div>
-    <nav class="nav-links">
-      <a href="/" class="active">Search</a>
-      <a href="/admin.html">Crawler &amp; Ranking Admin</a>
-    </nav>
-  </header>
-
-  <main class="container">
-    <section class="hero">
-      <h1>Textbook Information Retrieval Search</h1>
-      <p>
-        Deterministic webpage ranking powered by Weighted Zone Scoring, TF-IDF, and PageRank
-        from Manning, Raghavan &amp; Sch&uuml;tze.
-      </p>
-
-      <form id="search-form" class="search-form">
-        <input
-          id="search-input"
-          type="search"
-          name="q"
-          placeholder="Search indexed webpages (e.g. pagerank teleportation, weighted zone scoring, tfidf)..."
-          autocomplete="off"
-          required
-        />
-        <button type="submit" class="btn btn-primary">Search</button>
-      </form>
-
-      <div class="sample-queries">
-        <button type="button" class="chip" data-query="pagerank teleportation">pagerank teleportation</button>
-        <button type="button" class="chip" data-query="weighted zone scoring">weighted zone scoring</button>
-        <button type="button" class="chip" data-query="tf-idf inverse document frequency">tf-idf inverse document frequency</button>
-        <button type="button" class="chip" data-query="information retrieval">information retrieval</button>
-        <button type="button" class="chip" data-query="web crawler">web crawler</button>
-      </div>
-    </section>
-
-    <section class="grid-3">
-      <article class="card">
-        <span class="algo-ref">Ch. 6, Sec. 6.1.1 &middot; p. 112</span>
-        <h3>1. Weighted Zone Scoring</h3>
-        <p class="result-snippet">
-          Splits every page into <strong>title</strong> (0.5), <strong>headings</strong> (0.3), and
-          <strong>body</strong> (0.2) zones with separate searchable indexes and normalized weights.
-        </p>
-      </article>
-      <article class="card">
-        <span class="algo-ref">Ch. 6, Sec. 6.2.1&ndash;6.2.2 &middot; pp. 117&ndash;119</span>
-        <h3>2. TF-IDF Relevance</h3>
-        <p class="result-snippet">
-          Computes term frequency and <code>log10(N / df)</code> inverse document frequency across
-          single and multi-term queries, normalized for fair comparison.
-        </p>
-      </article>
-      <article class="card">
-        <span class="algo-ref">Ch. 21, Sec. 21.2 &middot; pp. 464&ndash;470</span>
-        <h3>3. PageRank Link Graph</h3>
-        <p class="result-snippet">
-          Iteratively solves the web hyperlink Markov chain with teleportation probability
-          <strong>0.1</strong> and dangling-node redistribution, stored in SQLite.
-        </p>
-      </article>
-    </section>
-
-    <p id="index-status" style="text-align:center; color: var(--text-muted); margin-top: 1.5rem; font-size: 0.9rem;"></p>
-  </main>
-
-  <script src="/js/search.js"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Web Page Ranking Search Engine</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
 </html>

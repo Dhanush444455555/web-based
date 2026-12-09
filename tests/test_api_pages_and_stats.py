@@ -1,4 +1,4 @@
-"""API tests for stat detail payloads, full textbook search, and the page reader endpoint."""
+"""API tests for stat detail payloads, two-algorithm search (TF-IDF + PageRank), and reader endpoint."""
 
 from fastapi.testclient import TestClient
 
@@ -22,6 +22,11 @@ def test_stats_and_textbook_page_endpoints(tmp_path, monkeypatch):
     assert len(stats["edges"]) == stats["total_links"]
     assert len(stats["dangling_urls"]) == stats["dangling_nodes"]
     assert stats["dangling_nodes"] >= 1
+    assert set(stats["config"].keys()) == {
+        "text_relevance_weight",
+        "pagerank_weight",
+        "teleportation_prob",
+    }
 
     page_res = client.get(
         "/api/page",
@@ -39,11 +44,15 @@ def test_stats_and_textbook_page_endpoints(tmp_path, monkeypatch):
     assert search_res.status_code == 200
     search_payload = search_res.json()
     assert search_payload["total_results"] >= 1
-    assert search_payload["results"][0]["url"] == "https://ir-textbook.example.edu/ch03-3-4-phonetic-correction"
+    top_result = search_payload["results"][0]
+    assert top_result["url"] == "https://ir-textbook.example.edu/ch03-3-4-phonetic-correction"
+    assert "zone_score" not in top_result
+    assert top_result["normalized_tfidf_score"] >= 0.0
+    assert top_result["normalized_pagerank_score"] >= 0.0
 
     missing_res = client.get("/api/page", params={"url": "https://ir-textbook.example.edu/missing"})
     assert missing_res.status_code == 404
 
-    reader_html_res = client.get("/page.html")
+    reader_html_res = client.get("/page")
     assert reader_html_res.status_code == 200
-    assert "Textbook" in reader_html_res.text
+    assert "Web Page Ranking Search Engine" in reader_html_res.text

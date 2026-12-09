@@ -23,15 +23,18 @@ class PageData:
 
 
 class RankingConfig(BaseModel):
-    """Configurable weights and parameters for the three textbook algorithms."""
+    """Configurable weights and parameters for the two ranking algorithms (TF-IDF and PageRank)."""
 
-    title_weight: float = Field(default=0.5, ge=0.0, description="Weight for the title zone (Ch. 6.1.1)")
-    headings_weight: float = Field(default=0.3, ge=0.0, description="Weight for the headings zone (Ch. 6.1.1)")
-    body_weight: float = Field(default=0.2, ge=0.0, description="Weight for the body zone (Ch. 6.1.1)")
-    zone_weight: float = Field(default=0.4, ge=0.0, description="Weight of Weighted Zone Score in Text Relevance")
-    tfidf_weight: float = Field(default=0.6, ge=0.0, description="Weight of Normalized TF-IDF in Text Relevance")
-    text_relevance_weight: float = Field(default=0.7, ge=0.0, description="Weight of Text Relevance in Final Score")
-    pagerank_weight: float = Field(default=0.3, ge=0.0, description="Weight of Normalized PageRank in Final Score")
+    text_relevance_weight: float = Field(
+        default=0.6,
+        ge=0.0,
+        description="Weight of Normalized TF-IDF text match score in Final Score",
+    )
+    pagerank_weight: float = Field(
+        default=0.4,
+        ge=0.0,
+        description="Weight of Normalized PageRank trust score in Final Score",
+    )
     teleportation_prob: float = Field(
         default=0.1,
         gt=0.0,
@@ -75,7 +78,7 @@ class CrawlResponse(BaseModel):
 
 
 class SearchResultItem(BaseModel):
-    """Single search result showing individual and combined textbook algorithm scores."""
+    """Single search result showing TF-IDF relevance and PageRank trust scores."""
 
     url: str
     title: str
@@ -83,10 +86,8 @@ class SearchResultItem(BaseModel):
     snippet: str
     matched_terms: List[str]
     matched_zones: Dict[str, List[str]]
-    zone_score: float
     tfidf_score: float
     normalized_tfidf_score: float
-    text_relevance_score: float
     pagerank_score: float
     normalized_pagerank_score: float
     final_score: float
